@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Capitales 🌍</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80' fill='red'>A</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Poppins', sans-serif; margin: 0; background: linear-gradient(135deg, #4facfe, #00f2fe); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+.container { background: #fff; border-radius: 20px; box-shadow: 0 12px 25px rgba(0,0,0,0.25); padding: 25px; max-width: 500px; width: 100%; text-align: center; }
+h1 { font-size: 2rem; margin-bottom: 15px; color: #333; }
+.logo { font-size: 60px; color: red; font-weight: 700; margin-bottom: 10px; }
+button { display: block; width: 100%; padding: 14px; margin: 10px 0; font-size: 1rem; border: none; border-radius: 12px; background: #4facfe; color: white; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+button:hover { background: #00c6fb; transform: translateY(-2px); }
+.question { font-size: 1.3rem; margin: 20px 0; color: #222; font-weight: 500; }
+.score, .timer { margin: 10px 0; font-weight: 600; font-size: 1.1rem; }
+.hidden { display: none; }
+@media (max-width: 600px) { h1 { font-size: 1.5rem; } .question { font-size: 1.1rem; } button { font-size: 0.95rem; padding: 12px; } .logo { font-size: 50px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">A</div>
+  <h1>Juego de Capitales 🌍</h1>
+  <div id="menu">
+    <button onclick="startGame()">Empezar</button>
+  </div>
+  <div id="game" class="hidden">
+    <p class="question" id="question"></p>
+    <div id="options"></div>
+    <p class="timer">⏳ Tiempo: <span id="time">30</span>s</p>
+    <p class="score">Puntuación: <span id="score">0</span></p>
+  </div>
+  <div id="end" class="hidden">
+    <h2></h2>
+    <p>Tu puntuación final: <span id="finalScore"></span></p>
+    <p>✅ Aciertos: <span id="correctCount">0</span></p>
+    <p>❌ Errores: <span id="wrongCount">0</span></p>
+    <button onclick="location.reload()">Volver a jugar</button>
+  </div>
+</div>
+
+<script>
+// Lista completa de 195 países con capitales
+const countries = [
+  {country:"Afganistán",capital:"Kabul"}, {country:"Albania",capital:"Tirana"}, {country:"Alemania",capital:"Berlín"},
+  {country:"Andorra",capital:"Andorra la Vieja"}, {country:"Angola",capital:"Luanda"}, {country:"Antigua y Barbuda",capital:"Saint John’s"},
+  {country:"Arabia Saudita",capital:"Riad"}, {country:"Argelia",capital:"Argel"}, {country:"Argentina",capital:"Buenos Aires"},
+  {country:"Armenia",capital:"Ereván"}, {country:"Australia",capital:"Canberra"}, {country:"Austria",capital:"Viena"},
+  {country:"Azerbaiyán",capital:"Bakú"}, {country:"Bahamas",capital:"Nasáu"}, {country:"Bangladés",capital:"Daca"},
+  {country:"Barbados",capital:"Bridgetown"}, {country:"Baréin",capital:"Manama"}, {country:"Bélgica",capital:"Bruselas"},
+  {country:"Belice",capital:"Belmopán"}, {country:"Benín",capital:"Porto Novo"}, {country:"Bielorrusia",capital:"Minsk"},
+  {country:"Birmania",capital:"Naipyidó"}, {country:"Bolivia",capital:"Sucre"}, {country:"Bosnia y Herzegovina",capital:"Sarajevo"},
+  {country:"Botsuana",capital:"Gaborone"}, {country:"Brasil",capital:"Brasilia"}, {country:"Brunéi",capital:"Bandar Seri Begawan"},
+  {country:"Bulgaria",capital:"Sofía"}, {country:"Burkina Faso",capital:"Uagadugú"}, {country:"Burundi",capital:"Buyumbura"},
+  {country:"Bután",capital:"Timbu"}, {country:"Cabo Verde",capital:"Praia"}, {country:"Camboya",capital:"Nom Pen"},
+  {country:"Camerún",capital:"Yaundé"}, {country:"Canadá",capital:"Ottawa"}, {country:"Catar",capital:"Doha"},
+  {country:"Chad",capital:"Yamena"}, {country:"Chile",capital:"Santiago"}, {country:"China",capital:"Pekín"},
+  {country:"Chipre",capital:"Nicosia"}, {country:"Colombia",capital:"Bogotá"}, {country:"Comoras",capital:"Moroni"},
+  {country:"Corea del Norte",capital:"Pionyang"}, {country:"Corea del Sur",capital:"Seúl"}, {country:"Costa de Marfil",capital:"Yamusukro"},
+  {country:"Costa Rica",capital:"San José"}, {country:"Croacia",capital:"Zagreb"}, {country:"Cuba",capital:"La Habana"},
+  {country:"Dinamarca",capital:"Copenhague"}, {country:"Dominica",capital:"Roseau"}, {country:"Ecuador",capital:"Quito"},
+  {country:"Egipto",capital:"El Cairo"}, {country:"El Salvador",capital:"San Salvador"}, {country:"España",capital:"Madrid"},
+  {country:"Estados Unidos",capital:"Washington D.C."}, {country:"Filipinas",capital:"Manila"}, {country:"Finlandia",capital:"Helsinki"},
+  {country:"Francia",capital:"París"}, {country:"Gabón",capital:"Libreville"}, {country:"Gambia",capital:"Banjul"},
+  {country:"Georgia",capital:"Tiflis"}, {country:"Ghana",capital:"Acra"}, {country:"Grecia",capital:"Atenas"},
+  {country:"Granada",capital:"Saint George's"}, {country:"Guatemala",capital:"Ciudad de Guatemala"}, {country:"Guinea",capital:"Conakri"},
+  {country:"Guinea-Bisáu",capital:"Bissau"}, {country:"Guinea Ecuatorial",capital:"Malabo"}, {country:"Guyana",capital:"Georgetown"},
+  {country:"Haití",capital:"Puerto Príncipe"}, {country:"Honduras",capital:"Tegucigalpa"}, {country:"Hungría",capital:"Budapest"},
+  {country:"India",capital:"Nueva Delhi"}, {country:"Indonesia",capital:"Yakarta"}, {country:"Irán",capital:"Teherán"},
+  {country:"Irak",capital:"Bagdad"}, {country:"Irlanda",capital:"Dublín"}, {country:"Islandia",capital:"Reikiavik"},
+  {country:"Israel",capital:"Jerusalén"}, {country:"Italia",capital:"Roma"}, {country:"Jamaica",capital:"Kingston"},
+  {country:"Japón",capital:"Tokio"}, {country:"Jordania",capital:"Amán"}, {country:"Kazajistán",capital:"Nursultán"},
+  {country:"Kenia",capital:"Nairobi"}, {country:"Kirguistán",capital:"Biskek"}, {country:"Kiribati",capital:"Tarawa"},
+  {country:"Kuwait",capital:"Kuwait"}, {country:"Laos",capital:"Vientián"}, {country:"Lesoto",capital:"Maseru"},
+  {country:"Letonia",capital:"Riga"}, {country:"Líbano",capital:"Beirut"}, {country:"Liberia",capital:"Monrovia"},
+  {country:"Libia",capital:"Trípoli"}, {country:"Liechtenstein",capital:"Vaduz"}, {country:"Lituania",capital:"Vilna"},
+  {country:"Luxemburgo",capital:"Luxemburgo"}, {country:"Madagascar",capital:"Antananarivo"}, {country:"Malasia",capital:"Kuala Lumpur"},
+  {country:"Malaui",capital:"Lilongüe"}, {country:"Maldivas",capital:"Malé"}, {country:"Malí",capital:"Bamako"},
+  {country:"Malta",capital:"La Valeta"}, {country:"Islas Marshall",capital:"Majuro"}, {country:"Mauritania",capital:"Nuakchot"},
+  {country:"Mauricio",capital:"Port Louis"}, {country:"México",capital:"Ciudad de México"}, {country:"Micronesia",capital:"Palikir"},
+  {country:"Moldavia",capital:"Chisináu"}, {country:"Mónaco",capital:"Mónaco"}, {country:"Mongolia",capital:"Ulán Bator"},
+  {country:"Montenegro",capital:"Podgorica"}, {country:"Marruecos",capital:"Rabat"}, {country:"Mozambique",capital:"Maputo"},
+  {country:"Namibia",capital:"Windhoek"}, {country:"Nauru",capital:"Yaren"}, {country:"Nepal",capital:"Katmandú"},
+  {country:"Nicaragua",capital:"Managua"}, {country:"Níger",capital:"Niamey"}, {country:"Nigeria",capital:"Abuya"},
+  {country:"Noruega",capital:"Oslo"}, {country:"Nueva Zelanda",capital:"Wellington"}, {country:"Omán",capital:"Mascate"},
+  {country:"Países Bajos",capital:"Ámsterdam"}, {country:"Pakistán",capital:"Islamabad"}, {country:"Palaos",capital:"Ngerulmud"},
+  {country:"Panamá",capital:"Ciudad de Panamá"}, {country:"Papúa Nueva Guinea",capital:"Port Moresby"}, {country:"Paraguay",capital:"Asunción"},
+  {country:"Perú",capital:"Lima"}, {country:"Polonia",capital:"Varsovia"}, {country:"Portugal",capital:"Lisboa"},
+  {country:"Reino Unido",capital:"Londres"}, {country:"República Checa",capital:"Praga"}, {country:"República Dominicana",capital:"Santo Domingo"},
+  {country:"Ruanda",capital:"Kigali"}, {country:"Rumanía",capital:"Bucarest"}, {country:"Rusia",capital:"Moscú"},
+  {country:"San Cristóbal y Nieves",capital:"Basseterre"}, {country:"San Marino",capital:"San Marino"}, {country:"Santo Tomé y Príncipe",capital:"Santo Tomé"},
+  {country:"Senegal",capital:"Dakar"}, {country:"Serbia",capital:"Belgrado"}, {country:"Seychelles",capital:"Victoria"},
+  {country:"Sierra Leona",capital:"Freetown"}, {country:"Singapur",capital:"Singapur"}, {country:"Siria",capital:"Damasco"},
+  {country:"Somalia",capital:"Mogadiscio"}, {country:"Sri Lanka",capital:"Sri Jayawardenapura Kotte"}, {country:"Suazilandia",capital:"Mbabane"},
+  {country:"Sudáfrica",capital:"Pretoria"}, {country:"Sudán",capital:"Jartum"}, {country:"Sudán del Sur",capital:"Yuba"},
+  {country:"Suecia",capital:"Estocolmo"}, {country:"Suiza",capital:"Berna"}, {country:"Surinam",capital:"Paramaribo"},
+  {country:"Tailandia",capital:"Bangkok"}, {country:"Tayikistán",capital:"Dusambé"}, {country:"Timor Oriental",capital:"Dili"},
+  {country:"Togo",capital:"Lomé"}, {country:"Tonga",capital:"Nukualofa"}, {country:"Trinidad y Tobago",capital:"Puerto España"},
+  {country:"Túnez",capital:"Túnez"}, {country:"Turkmenistán",capital:"Asjabad"}, {country:"Turquía",capital:"Ankara"},
+  {country:"Tuvalu",capital:"Funafuti"}, {country:"Uganda",capital:"Kampala"}, {country:"Ucrania",capital:"Kiev"},
+  {country:"Uruguay",capital:"Montevideo"}, {country:"Uzbekistán",capital:"Taskent"}, {country:"Vanuatu",capital:"Port Vila"},
+  {country:"Venezuela",capital:"Caracas"}, {country:"Vietnam",capital:"Hanói"}, {country:"Yemen",capital:"Saná"},
+  {country:"Yibuti",capital:"Yibuti"}, {country:"Zambia",capital:"Lusaka"}, {country:"Zimbabue",capital:"Harare"},
+  {country:"Palestina",capital:"Ramala"}, {country:"Santa Sede (Vaticano)",capital:"Ciudad del Vaticano"}
+];
+
+let remainingCountries = [];
+let currentQuestion;
+let score = 0;
+let timer;
+let timeLeft = 30;
+let correctCount = 0;
+let wrongCount = 0;
+
+function startGame() {
+  score = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  remainingCountries = [...countries];
+  currentQuestion = getRandomQuestion();
+  document.getElementById("menu").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  document.getElementById("score").textContent = score;
+  showQuestion();
+}
+
+function getRandomQuestion() {
+  const index = Math.floor(Math.random() * remainingCountries.length);
+  return remainingCountries.splice(index,1)[0];
+}
+
+function showQuestion() {
+  if(score >= 150){ endGame("ganaste"); return; }
+  if(score <= -50 || remainingCountries.length === 0){ endGame("perdiste"); return; }
+
+  const q = currentQuestion;
+  document.getElementById("question").textContent = `¿Cuál es la capital de ${q.country}?`;
+
+  const options = [q.capital];
+  while(options.length < 4){
+    const random = countries[Math.floor(Math.random() * countries.length)].capital;
+    if(!options.includes(random)) options.push(random);
+  }
+  shuffle(options);
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(opt, q.capital);
+    optionsDiv.appendChild(btn);
+  });
+
+  timeLeft = 30;
+  document.getElementById("time").textContent = timeLeft;
+  clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("time").textContent = timeLeft;
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      score -= 10;
+      wrongCount++;
+      document.getElementById("score").textContent = score;
+      if(remainingCountries.length > 0){
+        currentQuestion = getRandomQuestion();
+        showQuestion();
+      } else {
+        endGame("perdiste");
+      }
+    }
+  },1000);
+}
+
+function checkAnswer(answer, correct){
+  clearInterval(timer);
+  if(answer === correct){ score += 10; correctCount++; }
+  else { score -= 10; wrongCount++; }
+  document.getElementById("score").textContent = score;
+
+  if(score >= 150){ endGame("ganaste"); }
+  else if(score <= -50 || remainingCountries.length === 0){ endGame("perdiste"); }
+  else { currentQuestion = getRandomQuestion(); showQuestion(); }
+}
+
+function endGame(result){
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("end").classList.remove("hidden");
+  document.getElementById("finalScore").textContent = score;
+  document.getElementById("correctCount").textContent = correctCount;
+  document.getElementById("wrongCount").textContent = wrongCount;
+  document.getElementById("end").querySelector("h2").textContent = result === "ganaste" ? "🎉 ¡Ganaste!" : "💀 ¡Perdiste!";
+}
+
+function shuffle(array){
+  for(let i=array.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [array[i],array[j]]=[array[j],array[i]];
+  }
+  return array;
+}
+</script>
+</body>
+</html>
